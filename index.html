@@ -171,14 +171,6 @@
         </svg>
         <span class="hidden md:inline">Arquivos locais</span>
       </button>
-
-      <button id="openGuideBtn"
-        class="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-zinc-300 hover:text-white bg-transparent hover:bg-white/10 border border-white/10 px-3 sm:px-3.5 py-2 rounded-full transition active:scale-95">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
-        </svg>
-        <span class="hidden sm:inline">Como editar</span>
-      </button>
     </div>
   </header>
 
@@ -431,58 +423,6 @@
     </div>
   </div>
 
-  <!-- Guide / How to Edit Modal -->
-  <div id="guideModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-    <div class="w-full max-w-2xl rounded-2xl bg-zinc-900 border border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-      <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
-        <h2 class="text-base font-semibold text-white">Como adicionar seus álbuns no código</h2>
-        <button id="closeGuideBtn" class="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="p-6 overflow-y-auto space-y-5 text-sm text-zinc-300 leading-relaxed">
-        <p>
-          Agora você não precisa mais copiar link por link! Suba a pasta do álbum inteiro no <strong class="text-white">Internet Archive</strong>, copie o ID da URL (<code class="text-zinc-200 bg-white/10 px-1.5 py-0.5 rounded">archive.org/details/SEU-ID</code>) e cole dentro de <code class="text-indigo-300 bg-indigo-500/10 px-1.5 py-0.5 rounded">ARCHIVE_ALBUMS</code> no início do <code class="text-white bg-white/10 px-1.5 py-0.5 rounded">&lt;script&gt;</code> deste arquivo <code class="text-white bg-white/10 px-1.5 py-0.5 rounded">index.html</code>:
-        </p>
-
-        <div class="relative">
-          <button id="copySnippetBtn" class="absolute top-3 right-3 text-xs font-medium bg-white/10 hover:bg-white/20 text-white px-2.5 py-1 rounded-md transition">
-            Copiar
-          </button>
-          <pre class="bg-zinc-950 border border-white/10 rounded-xl p-4 text-xs text-zinc-200 overflow-x-auto"><code id="snippetCode">const ARCHIVE_ALBUMS = [
-  // Apenas "id" é obrigatório!
-  // Título, artista, ano, capa e faixas vêm sozinhos do Archive:
-  { id: "id-do-seu-album-1" },
-
-  // Se quiser personalizar capa ou título, basta adicionar:
-  {
-    id: "id-do-seu-album-2",
-    title: "Nome Personalizado",
-    artist: "Seu Artista",
-    year: "2026",
-    cover: "https://link-da-sua-capa.jpg"
-  }
-];</code></pre>
-        </div>
-
-        <div class="space-y-2 text-xs text-zinc-400">
-          <p><strong class="text-zinc-200">Capa automática:</strong> Se você subir uma imagem chamada <code class="text-zinc-300">cover.jpg</code> ou <code class="text-zinc-300">cover.png</code> junto com as músicas no Internet Archive, o Room 1125 detecta e usa automaticamente (ou usa a miniatura <code class="text-zinc-300">__ia_thumb.jpg</code>).</p>
-          <p><strong class="text-zinc-200">Testar antes de publicar:</strong> Use o botão <strong class="text-white">Carregar do Archive</strong> no topo para testar qualquer link ao vivo — ele fica salvo no seu navegador (<code class="text-zinc-300">localStorage</code>).</p>
-          <p><strong class="text-zinc-200">Publicar de graça:</strong> Suba este único arquivo <code class="text-zinc-300">index.html</code> no <span class="text-white">Netlify Drop</span> ou na <span class="text-white">Vercel</span> (via GitHub).</p>
-        </div>
-      </div>
-
-      <div class="px-6 py-3.5 border-t border-white/10 bg-zinc-950/50 flex justify-end">
-        <button id="closeGuideFooterBtn" class="bg-white hover:bg-zinc-200 text-black font-semibold text-xs px-5 py-2 rounded-full transition">
-          Entendi
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast Notification -->
   <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden bg-zinc-800 border border-white/15 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl transition">
     Mensagem
@@ -510,6 +450,16 @@
 
     const FALLBACK_COVER = "https://placehold.co/600x600/18181b/e4e4e7?text=Room+1125";
     const STORAGE_KEY = "room1125_saved_archive_albums";
+
+    // Álbuns hospedados no Hugging Face (Datasets)
+    const HF_REPO = "room1125/acervo";
+    const HF_ALBUMS = [
+      {
+        folder: "Blueprint (Unreleased Collection)",
+        artist: "Lady Gaga",
+        year: "2026"
+      }
+    ];
 
     // Álbum de demonstração offline (funciona imediatamente com áudio sintetizado)
     const DEMO_ALBUM = {
@@ -618,11 +568,6 @@
     const archiveError = document.getElementById('archiveError');
     const submitArchiveBtn = document.getElementById('submitArchiveBtn');
 
-    const guideModal = document.getElementById('guideModal');
-    const openGuideBtn = document.getElementById('openGuideBtn');
-    const closeGuideBtn = document.getElementById('closeGuideBtn');
-    const closeGuideFooterBtn = document.getElementById('closeGuideFooterBtn');
-    const copySnippetBtn = document.getElementById('copySnippetBtn');
     const toast = document.getElementById('toast');
 
     /* ==========================================================================
@@ -666,6 +611,74 @@
       return name.split('/').map(encodeURIComponent).join('/');
     }
 
+    async function fetchHuggingFaceAlbum(config) {
+      const repo = config.repo || HF_REPO;
+      const folder = (config.folder || '').replace(/^\/+|\/+$/g, '');
+      const encodedFolder = folder.split('/').map(encodeURIComponent).join('/');
+      const apiUrl = `https://huggingface.co/api/datasets/${repo}/tree/main/${encodedFolder}`;
+
+      const res = await fetch(apiUrl);
+      if (!res.ok) throw new Error(`Não foi possível carregar a pasta "${folder}" no Hugging Face.`);
+
+      const items = await res.json();
+      if (!Array.isArray(items) || items.length === 0) {
+        throw new Error(`Pasta "${folder}" vazia ou não encontrada.`);
+      }
+
+      const audioExtRegex = /\.(mp3|flac|wav|m4a|ogg)$/i;
+      const audioFiles = items.filter(item => item.type === 'file' && item.path && audioExtRegex.test(item.path));
+
+      if (audioFiles.length === 0) {
+        throw new Error(`Nenhum arquivo de áudio encontrado em "${folder}".`);
+      }
+
+      // Ordenar por disco/faixa ou ordem alfabética natural
+      audioFiles.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true, sensitivity: 'base' }));
+
+      // Detectar capa automaticamente
+      let coverUrl = config.cover || '';
+      if (!coverUrl) {
+        const coverFile =
+          items.find(f => f.type === 'file' && /(^|\/)cover\.(jpe?g|png|webp)$/i.test(f.path)) ||
+          items.find(f => f.type === 'file' && /(^|\/)folder\.(jpe?g|png|webp)$/i.test(f.path)) ||
+          items.find(f => f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.path));
+
+        coverUrl = coverFile
+          ? `https://huggingface.co/datasets/${repo}/resolve/main/${encodeArchiveFilename(coverFile.path)}`
+          : FALLBACK_COVER;
+      }
+
+      const folderName = folder.split('/').pop() || repo;
+      const albumArtistName = config.artist || 'Room 1125';
+
+      const tracks = audioFiles.map(file => {
+        const ext = (file.path.match(/\.([^.]+)$/) || ['', 'AUDIO'])[1].toUpperCase();
+        const parsed = parseTrackFilename(file.path, '', ext);
+        return {
+          title: parsed.title,
+          artist: albumArtistName,
+          tag: parsed.tag,
+          disc: parsed.disc,
+          trackNum: parsed.trackNum,
+          durationSec: 0,
+          url: `https://huggingface.co/datasets/${repo}/resolve/main/${encodeArchiveFilename(file.path)}`
+        };
+      });
+
+      return {
+        id: `hf:${repo}/${folder}`,
+        source: 'huggingface',
+        isUserAdded: false,
+        title: config.title || folderName,
+        artist: albumArtistName,
+        year: String(config.year || '—'),
+        badge: 'Hugging Face',
+        description: config.description || 'Coleção carregada automaticamente via Hugging Face Datasets.',
+        cover: coverUrl,
+        tracks
+      };
+    }
+
     function stripHtml(text) {
       if (!text) return '';
       const div = document.createElement('div');
@@ -678,9 +691,48 @@
       return filename
         .replace(/^.*\//, '')
         .replace(/\.[^/.]+$/, '')
-        .replace(/^\d+[\s._-]+/, '')
+        .replace(/^\d+(?:\.\d+)?[\s._-]+/, '')
         .replace(/[_]+/g, ' ')
         .trim();
+    }
+
+    function parseTrackFilename(filename, rawTitle, fallbackTag = '') {
+      const baseName = filename
+        .replace(/^.*\//, '')
+        .replace(/\.[^/.]+$/, '')
+        .trim();
+
+      // Padrão: disco.faixa - Nome (Versão)  ex: 1.04 - Blueberry Kisses (Mix 5)
+      const discTrackMatch = baseName.match(/^(\d+)\.(\d+)\s*[-–—]\s*(.+)$/);
+      if (discTrackMatch) {
+        const disc = parseInt(discTrackMatch[1], 10);
+        const trackNum = parseInt(discTrackMatch[2], 10);
+        let titlePart = discTrackMatch[3].trim();
+        let versionTag = fallbackTag;
+
+        const versionMatch = titlePart.match(/\(([^)]+)\)\s*$/);
+        if (versionMatch) {
+          versionTag = versionMatch[1].trim();
+          titlePart = titlePart.replace(/\s*\([^)]+\)\s*$/, '').trim();
+        }
+
+        return {
+          disc,
+          trackNum,
+          title: titlePart || baseName,
+          tag: versionTag
+        };
+      }
+
+      // Fallback para arquivos sem "disco.faixa -"
+      const numMatch = baseName.match(/^(\d+)[\s._-]+(.+)$/);
+      const trackNum = numMatch ? parseInt(numMatch[1], 10) : null;
+      return {
+        disc: null,
+        trackNum,
+        title: cleanTrackTitle(filename, rawTitle),
+        tag: fallbackTag
+      };
     }
 
     function getSavedArchiveEntries() {
@@ -767,10 +819,14 @@
 
       const tracks = selectedFiles.map(file => {
         const ext = (file.name.match(/\.([^.]+)$/) || ['', 'AUDIO'])[1].toUpperCase();
+        const defaultTag = file.format && /vbr mp3/i.test(file.format) ? 'MP3' : ext;
+        const parsed = parseTrackFilename(file.name, file.title, defaultTag);
         return {
-          title: cleanTrackTitle(file.name, file.title),
+          title: parsed.title,
           artist: file.artist || file.creator || albumArtistName,
-          tag: file.format && /vbr mp3/i.test(file.format) ? 'MP3' : ext,
+          tag: parsed.tag,
+          disc: parsed.disc,
+          trackNum: parsed.trackNum,
           durationSec: parseDuration(file.length),
           url: `https://archive.org/download/${encodeURIComponent(id)}/${encodeArchiveFilename(file.name)}`
         };
@@ -1318,19 +1374,25 @@
       }
     });
 
-    // Adicionar arquivos locais do computador para teste instantâneo
+    // Adicionar arquivos locais do computador
     addLocalBtn.addEventListener('click', () => localFileInput.click());
     localFileInput.addEventListener('change', (e) => {
       const files = Array.from(e.target.files || []);
-      if (!files.length) return;
+      if (files.length === 0) return;
 
-      const localTracks = files.map(file => ({
-        title: file.name.replace(/\.[^/.]+$/, ''),
-        artist: 'Arquivo Local',
-        tag: (file.name.split('.').pop() || 'LOCAL').toUpperCase(),
-        durationSec: 0,
-        url: URL.createObjectURL(file)
-      }));
+      const localTracks = files.map(file => {
+        const ext = (file.name.split('.').pop() || 'LOCAL').toUpperCase();
+        const parsed = parseTrackFilename(file.name, '', ext);
+        return {
+          title: parsed.title,
+          artist: 'Arquivo Local',
+          tag: parsed.tag,
+          disc: parsed.disc,
+          trackNum: parsed.trackNum,
+          durationSec: 0,
+          url: URL.createObjectURL(file)
+        };
+      });
 
       let localAlbum = state.albums.find(a => a.id === '__local__');
       if (!localAlbum) {
@@ -1412,33 +1474,6 @@
       }
     });
 
-    // Modal "Como editar"
-    const openModal = () => {
-      guideModal.classList.remove('hidden');
-      guideModal.classList.add('flex');
-    };
-    const closeModal = () => {
-      guideModal.classList.add('hidden');
-      guideModal.classList.remove('flex');
-    };
-    openGuideBtn.addEventListener('click', openModal);
-    closeGuideBtn.addEventListener('click', closeModal);
-    closeGuideFooterBtn.addEventListener('click', closeModal);
-    guideModal.addEventListener('click', (e) => {
-      if (e.target === guideModal) closeModal();
-    });
-
-    copySnippetBtn.addEventListener('click', () => {
-      const text = document.getElementById('snippetCode').textContent;
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast('Código copiado!');
-    });
-
     /* ==========================================================================
        8. INICIALIZAÇÃO
        ========================================================================== */
@@ -1448,6 +1483,9 @@
       updateMiniPlayer();
       loadTrack(0, false);
 
+      // Carrega álbuns configurados em HF_ALBUMS (Hugging Face)
+      const hfPromises = HF_ALBUMS.map(cfg => fetchHuggingFaceAlbum(cfg));
+
       // Carrega álbuns configurados em ARCHIVE_ALBUMS + os salvos no localStorage
       const savedEntries = getSavedArchiveEntries().map(item => ({ id: item.id, isUserAdded: true }));
       const configuredIds = new Set(ARCHIVE_ALBUMS.map(a => extractArchiveId(a.id)));
@@ -1456,11 +1494,9 @@
         ...savedEntries.filter(s => !configuredIds.has(extractArchiveId(s.id)))
       ];
 
-      if (toLoad.length === 0) return;
+      const archivePromises = toLoad.map(cfg => fetchArchiveAlbum(cfg, cfg.isUserAdded));
 
-      const results = await Promise.allSettled(
-        toLoad.map(cfg => fetchArchiveAlbum(cfg, cfg.isUserAdded))
-      );
+      const results = await Promise.allSettled([...hfPromises, ...archivePromises]);
 
       const loadedAlbums = results
         .filter(r => r.status === 'fulfilled')
@@ -1469,7 +1505,7 @@
       if (loadedAlbums.length > 0) {
         state.albums = [...loadedAlbums, DEMO_ALBUM];
         renderLibraryGrid();
-        showToast(`${loadedAlbums.length} álbum(ns) carregado(s) do Internet Archive.`);
+        showToast(`${loadedAlbums.length} álbum(ns) carregado(s)!`);
       }
     }
 
